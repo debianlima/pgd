@@ -26,11 +26,12 @@ reserva. Nenhum segundo scheduler é criado.
 
 1. aquisição válida com autorização;
 2. concorrência no mesmo recurso: uma `RESERVED`, outra `CONFLICT`;
-3. `idempotency_key` repetida: `IDEMPOTENT`, sem dupla reserva;
+3. `idempotency_key` repetida no mesmo recurso/requester: `IDEMPOTENT`; reutilizada
+   em outro recurso/requester: `IDEMPOTENCY_MISMATCH`, sem reserva;
 4. sem `authorization_ref`: `DENIED_AUTH`;
 5. fencing errado: `FENCED`;
 6. liberação válida: `RELEASED`;
-7. lease expirado: nova aquisição incrementa `epoch`;
+7. lease expirado sem release: reserva antiga vira `EXPIRED` e nova aquisição incrementa `epoch`;
 8. fence antigo não libera lease novo;
 9. revogado: `REVOKED` e nova aquisição só com epoch maior;
 10. schema rejeita autorização ausente, `authority_effect` ampliado, fence curto e epoch zero.

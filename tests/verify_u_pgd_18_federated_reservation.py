@@ -38,14 +38,17 @@ class ReservationBook:
     def __init__(self) -> None:
         self.by_resource: dict[str, dict[str, Any]] = {}
         self.by_id: dict[str, dict[str, Any]] = {}
-        self.by_idem: dict[str, str] = {}
+        self.by_idem: dict[tuple[str, str, str], str] = {}
 
     def acquire(self, resource: str, requester: str, authorization_ref: str,
                 at: datetime, ttl_seconds: int = 60, idem: str | None = None) -> dict[str, Any]:
         if not authorization_ref:
             return {"status": "DENIED_AUTH"}
-        if idem and idem in self.by_idem:
-            return {"status": "IDEMPOTENT", "reservation_id": self.by_idem[idem]}
+        key = (idem, resource, requester) if idem else None
+        if key and key in self.by_idem:
+            return {"status": "IDEMPOTENT", "reservation_id": self.by_idem[key]}
+        if idem and any(k[0] == idem for k in self.by_idem):
+            return {"status": "IDEMPOTENCY_MISMATCH"}
         current = self.by_resource.get(resource)
         if current and current["status"] == "RESERVED":
             expires = datetime.fromisoformat(current["lease"]["expires_at"].replace("Z", "+00:00"))
@@ -76,8 +79,8 @@ class ReservationBook:
         }
         self.by_resource[resource] = body
         self.by_id[rid] = body
-        if idem:
-            self.by_idem[idem] = rid
+        if key:
+            self.by_idem[key] = rid
         return {"status": "RESERVED", "reservation_id": rid, "fence": body["fence"]}
 
     def release(self, reservation_id: str, fence_token: str, at: datetime) -> dict[str, Any]:
@@ -122,10 +125,21 @@ def main() -> int:
     assert book.acquire("gpu://a100/0", "worker-2", "grant://g2", at)["status"] == "CONFLICT"
     assert book.acquire("gpu://a100/0", "worker-1", "grant://g1", at, idem="idem-1")["status"] == "IDEMPOTENT"
     assert book.acquire("gpu://a100/0", "worker-3", "", at)["status"] == "DENIED_AUTH"
+    other = ReservationBook()
+    assert other.acquire("gpu://b/0", "w1", "grant://g1", at, idem="shared")["status"] == "RESERVED"
+    assert other.acquire("gpu://c/0", "w2", "grant://g2", at, idem="shared")["status"] == "IDEMPOTENCY_MISMATCH"
+    assert "gpu://c/0" not in other.by_resource
 
     rid = first["reservation_id"]
     assert book.release(rid, "0" * 32, at)["status"] == "FENCED"
     assert book.release(rid, first["fence"]["token"], at)["status"] == "RELEASED"
+
+    expire_book = ReservationBook()
+    exp = expire_book.acquire("gpu://expire/0", "worker-9", "grant://g9", at)
+    assert exp["status"] == "RESERVED"
+    exp2 = expire_book.acquire("gpu://expire/0", "worker-10", "grant://g10", at + timedelta(seconds=61))
+    assert exp2["status"] == "RESERVED" and exp2["fence"]["epoch"] == 2
+    assert expire_book.by_id[exp["reservation_id"]]["status"] == "EXPIRED"
 
     at2 = at + timedelta(seconds=61)
     old = book.by_id[rid]
