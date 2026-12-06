@@ -196,3 +196,10 @@
 - `pgd-project@0.2.0` não foi alterada: não surgiu novo aprendizado funcional PGD; houve reconciliação de referência externa e correção mecânica de gates estruturais.
 - pendência externa: U-RHGD-12 continua em curso e só poderá ser consumida por nova unidade PGD depois de fechar o próprio safe point.
 - `trabalho_compartilhado` PGD liberado no commit de fechamento.
+
+## U-PGD-18 — reserva federada e fencing (DEV)
+- `pgd-federated-reservation/1`: reserva, lease, fence, capacidade e autorização.
+- Simulador determinístico: 10 casos PASS; concorrência, expiração, revogação e fence antigo.
+- PGD continua dono de lease/assignment/fencing; RHGD apenas transporta/refere.
+- Limites: sem lease real, scheduler, worker, provider físico, grant ou runtime.
+

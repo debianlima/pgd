@@ -473,6 +473,37 @@ entradas:
   - pgd-work-unit-execution-outcome-gate
   produz: U-PGD-17-TELEMETRIA-FIM
   aceite: tests/verify_u_pgd_17_work_unit_execution_outcome.py
+- id: 66
+  caminho: contratos/pgd-1.0/federated-reservation.schema.json
+  tipo: contrato
+  status: pendente
+  consome: []
+  produz: pgd-federated-reservation-schema
+  aceite: tests/verify_u_pgd_18_federated_reservation.py
+- id: 67
+  caminho: dados/pgd-1.0/U-PGD-18-federated-reservation.yaml
+  tipo: dados
+  status: pendente
+  consome:
+  - pgd-federated-reservation-schema
+  produz: U-PGD-18-EVIDENCE
+  aceite: tests/verify_u_pgd_18_federated_reservation.py
+- id: 68
+  caminho: docs/U-PGD-18-federated-reservation-fencing.md
+  tipo: documentacao
+  status: pendente
+  consome:
+  - pgd-federated-reservation-schema
+  produz: U-PGD-18-DOC
+  aceite: tests/verify_u_pgd_18_federated_reservation.py
+- id: 69
+  caminho: tests/verify_u_pgd_18_federated_reservation.py
+  tipo: teste
+  status: pendente
+  consome:
+  - U-PGD-18-EVIDENCE
+  produz: pgd-federated-reservation-gate
+  aceite: tests/verify_u_pgd_18_federated_reservation.py
 auxiliar_construcao_conciliacao:
   habilitado: true
   papel: auxiliar

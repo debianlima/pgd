@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pgh.local/contracts/pgd-1.0/federated-reservation.schema.json",
+  "title": "PGD federated reservation and fencing evidence",
+  "description": "Reserva de recurso federado com lease/fencing. PGD é dono do lease; RHGD/PGA podem referenciar, mas não reservar por transporte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "reservation_id", "project_ref", "resource_ref", "provider_ref",
+    "requester", "authorization_ref", "status", "lease", "fence", "capacity",
+    "created_at", "updated_at", "idempotency_key", "authority_effect"
+  ],
+  "properties": {
+    "schema_version": {"const": "pgd-federated-reservation/1"},
+    "reservation_id": {"type": "string", "pattern": "^reservation://[^\\s]+$"},
+    "project_ref": {"type": "string", "minLength": 1},
+    "resource_ref": {"type": "string", "minLength": 1},
+    "provider_ref": {"type": "string", "minLength": 1},
+    "requester": {"type": "string", "minLength": 1},
+    "authorization_ref": {"type": "string", "minLength": 1},
+    "status": {"enum": ["RESERVED", "RELEASED", "EXPIRED", "REVOKED"]},
+    "lease": {"$ref": "#/$defs/lease"},
+    "fence": {"$ref": "#/$defs/fence"},
+    "capacity": {"$ref": "#/$defs/capacity"},
+    "created_at": {"type": "string", "format": "date-time"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "idempotency_key": {"type": "string", "minLength": 1},
+    "authority_effect": {"const": "NONE"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "RESERVED"}}, "required": ["status"]},
+      "then": {"properties": {"lease": {"properties": {"revoked_at": {"type": "null"}}}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "REVOKED"}}, "required": ["status"]},
+      "then": {"properties": {"lease": {"required": ["revoked_at"], "properties": {"revoked_at": {"type": "string", "format": "date-time"}}}}}
+    }
+  ],
+  "$defs": {
+    "lease": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lease_id", "epoch", "expires_at"],
+      "properties": {
+        "lease_id": {"type": "string", "minLength": 1},
+        "epoch": {"type": "integer", "minimum": 1},
+        "expires_at": {"type": "string", "format": "date-time"},
+        "revoked_at": {"type": ["string", "null"], "format": "date-time"}
+      }
+    },
+    "fence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["token", "epoch"],
+      "properties": {
+        "token": {"type": "string", "minLength": 16},
+        "epoch": {"type": "integer", "minimum": 1}
+      }
+    },
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["units", "exclusive"],
+      "properties": {
+        "units": {"type": "integer", "minimum": 1},
+        "exclusive": {"type": "boolean"}
+      }
+    }
+  }
+}
